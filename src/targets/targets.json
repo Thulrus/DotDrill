@@ -1,0 +1,70 @@
+{
+  "$comment": "All printable targets. Units are millimetres from the top-left corner of the page. Markers are ArUco ARUCO_MIP_36h12, listed clockwise from top-left; x/y is the marker's top-left corner. Rings are scored from the aim point; a hit inside radius r scores 'score' (smallest ring wins).",
+  "dictionary": "ARUCO_MIP_36h12",
+  "targets": [
+    {
+      "id": "letter-rings",
+      "name": "Letter rings",
+      "description": "Five scoring rings, 10 to 6. US Letter. The standard target.",
+      "paper": { "name": "US Letter", "width": 215.9, "height": 279.4 },
+      "markers": [
+        { "id": 0, "x": 10, "y": 10, "size": 30 },
+        { "id": 1, "x": 175.9, "y": 10, "size": 30 },
+        { "id": 2, "x": 175.9, "y": 239.4, "size": 30 },
+        { "id": 3, "x": 10, "y": 239.4, "size": 30 }
+      ],
+      "aim": { "x": 107.95, "y": 139.7 },
+      "rings": [
+        { "r": 15, "score": 10 },
+        { "r": 30, "score": 9 },
+        { "r": 45, "score": 8 },
+        { "r": 60, "score": 7 },
+        { "r": 75, "score": 6 }
+      ],
+      "checkBar": { "x": 57.95, "y": 258, "length": 100 }
+    },
+    {
+      "id": "letter-precision",
+      "name": "Letter precision",
+      "description": "Six tight rings, 10 to 5, 8 mm apart. US Letter. For short distances or a tighter standard.",
+      "paper": { "name": "US Letter", "width": 215.9, "height": 279.4 },
+      "markers": [
+        { "id": 4, "x": 10, "y": 10, "size": 30 },
+        { "id": 5, "x": 175.9, "y": 10, "size": 30 },
+        { "id": 6, "x": 175.9, "y": 239.4, "size": 30 },
+        { "id": 7, "x": 10, "y": 239.4, "size": 30 }
+      ],
+      "aim": { "x": 107.95, "y": 139.7 },
+      "rings": [
+        { "r": 8, "score": 10 },
+        { "r": 16, "score": 9 },
+        { "r": 24, "score": 8 },
+        { "r": 32, "score": 7 },
+        { "r": 40, "score": 6 },
+        { "r": 48, "score": 5 }
+      ],
+      "checkBar": { "x": 57.95, "y": 258, "length": 100 }
+    },
+    {
+      "id": "a4-rings",
+      "name": "A4 rings",
+      "description": "The standard five rings on A4 paper.",
+      "paper": { "name": "A4", "width": 210, "height": 297 },
+      "markers": [
+        { "id": 8, "x": 10, "y": 10, "size": 30 },
+        { "id": 9, "x": 170, "y": 10, "size": 30 },
+        { "id": 10, "x": 170, "y": 257, "size": 30 },
+        { "id": 11, "x": 10, "y": 257, "size": 30 }
+      ],
+      "aim": { "x": 105, "y": 148.5 },
+      "rings": [
+        { "r": 15, "score": 10 },
+        { "r": 30, "score": 9 },
+        { "r": 45, "score": 8 },
+        { "r": 60, "score": 7 },
+        { "r": 75, "score": 6 }
+      ],
+      "checkBar": { "x": 55, "y": 275.5, "length": 100 }
+    }
+  ]
+}
