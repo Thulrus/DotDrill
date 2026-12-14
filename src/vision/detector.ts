@@ -28,7 +28,8 @@ export const DEFAULT_DETECTOR: DetectorSettings = {
   laser: 'red',
   sensitivity: 50,
   minArea: 2,
-  maxAreaFrac: 0.002,
+  // A phone camera blooms a laser dot into a disc: about 1.5% of the frame in a real clip, halo included.
+  maxAreaFrac: 0.03,
   requireColor: true,
 };
 
@@ -80,9 +81,21 @@ export interface DetectorState {
   curL: Float32Array;
   curC: Float32Array;
   hot: Uint8Array;
+  /** When each pixel became hot (frame time, ms), or NaN while it is not hot. */
+  hotSince: Float64Array;
   weight: Float32Array;
   hotList: Int32Array;
   queue: Int32Array;
+  /**
+   * Whether each pixel of last frame's blobs was new light (1) or light already there (2), 0 elsewhere.
+   * A blob that overlaps last frame's blob inherits its verdict, so novelty is judged once, when a light appears.
+   */
+  lineage: Uint8Array;
+  lineageNext: Uint8Array;
+  /** Pixels being labelled this frame, and those labelled in lineage (lineageCount of them). */
+  lineageList: Int32Array;
+  lineageListPrev: Int32Array;
+  lineageCount: number;
   mask: Uint8Array | null;
   maskCount: number;
   box: { x0: number; y0: number; x1: number; y1: number };
@@ -92,8 +105,19 @@ export interface DetectorState {
 }
 
 const WARM_FRAMES = 4;
+/**
+ * A blob larger than this fraction of the frame is a bloomed dot: a laser that close or bright clips the
+ * camera to white at its centre (about a tenth of the blob in a real clip). A large red area without a white
+ * core is a red object, skin or a glow, not a laser.
+ */
+const BLOOM_FRAC = 0.002;
 const BG_ALPHA = 0.05;
 const BG_ALPHA_HOT = 0.01;
+/**
+ * A pixel hot this long (ms) is no flash: it is learned at the normal rate. Longer than the longest shot
+ * (ShotMerger maxDurationMs), so a laser held on still reads as one long light and is ignored as such.
+ */
+const HOT_HOLD_MS = 1500;
 
 export function createDetectorState(width: number, height: number): DetectorState {
   const n = width * height;
@@ -101,8 +125,9 @@ export function createDetectorState(width: number, height: number): DetectorStat
     width, height,
     bgL: new Float32Array(n), bgC: new Float32Array(n),
     prevL: new Float32Array(n), prevC: new Float32Array(n), curL: new Float32Array(n), curC: new Float32Array(n),
-    hot: new Uint8Array(n), weight: new Float32Array(n),
+    hot: new Uint8Array(n), hotSince: new Float64Array(n).fill(NaN), weight: new Float32Array(n),
     hotList: new Int32Array(n), queue: new Int32Array(n),
+    lineage: new Uint8Array(n), lineageNext: new Uint8Array(n), lineageList: new Int32Array(n), lineageListPrev: new Int32Array(n), lineageCount: 0,
     mask: null, maskCount: n,
     box: { x0: 0, y0: 0, x1: width, y1: height },
     warm: WARM_FRAMES, initialised: false,
@@ -174,6 +199,8 @@ export function detectFrame(s: DetectorState, f: Frame, st: DetectorSettings): D
       bgL[i] = s.prevL[i] = red ? r : g;
       bgC[i] = s.prevC[i] = red ? r - (g + b) / 2 : g - (r + b) / 2;
     }
+    s.hotSince.fill(NaN);
+    s.lineage.fill(0); s.lineageCount = 0;
     s.initialised = true;
     s.warm = Math.max(0, s.warm - 1);
     return { blobs: [], rejected: 0, rejects: [], lightingChange: false, hotPixels: 0, meanLevel: 0 };
@@ -204,8 +231,13 @@ export function detectFrame(s: DetectorState, f: Frame, st: DetectorSettings): D
         hot[i] = dC > thrC * 0.6 ? 2 : L >= 250 ? 4 : 1;
         weight[i] = dL;
         hotList[nHot++] = i;
-        bgL[i] += BG_ALPHA_HOT * dL; bgC[i] += BG_ALPHA_HOT * dC;
+        // Learned slowly so a flash is not absorbed, unless it has stayed: a static object the image drifted onto.
+        const since = s.hotSince[i];
+        if (Number.isNaN(since)) s.hotSince[i] = f.t;
+        const a = f.t - since > HOT_HOLD_MS ? BG_ALPHA : BG_ALPHA_HOT;
+        bgL[i] += a * dL; bgC[i] += a * dC;
       } else {
+        s.hotSince[i] = NaN;
         bgL[i] += BG_ALPHA * dL; bgC[i] += BG_ALPHA * dC;
       }
     }
@@ -213,8 +245,9 @@ export function detectFrame(s: DetectorState, f: Frame, st: DetectorSettings): D
   const meanLevel = nPix ? sumL / nPix : 0;
   if (learning) { swapPrev(s); s.warm--; return { blobs: [], rejected: 0, rejects: [], lightingChange: false, hotPixels: 0, meanLevel }; }
 
-  // A big simultaneous change is lighting or exposure, not a laser: relearn the background.
-  if (nHot > Math.max(60, s.maskCount * 0.02) || nChanged > s.maskCount * 0.3) {
+  // A big simultaneous change is lighting or exposure, not a laser: relearn the background. A close laser's
+  // halo can light several percent of the target, so the hot-pixel limit is well above the largest dot.
+  if (nHot > Math.max(60, s.maskCount * 0.25, s.width * s.height * st.maxAreaFrac * 2) || nChanged > s.maskCount * 0.3) {
     for (let k = 0; k < nHot; k++) hot[hotList[k]] = 0;
     swapPrev(s);
     resetBackground(s);
@@ -226,13 +259,14 @@ export function detectFrame(s: DetectorState, f: Frame, st: DetectorSettings): D
   let rejected = 0;
   const maxArea = Math.max(st.minArea, st.maxAreaFrac * s.width * s.height);
   const q = s.queue, H = s.height;
+  let nLin = 0;
   for (let k = 0; k < nHot; k++) {
     const seed = hotList[k];
     if (hot[seed] === 0 || hot[seed] === 3) continue;
     let satPx = hot[seed] === 4 ? 1 : 0;
     let head = 0, tail = 0;
     q[tail++] = seed;
-    let area = 0, sw = 0, swx = 0, swy = 0, peak = 0, colorPx = 0, peakL = 0;
+    let area = 0, sw = 0, swx = 0, swy = 0, peak = 0, colorPx = 0, peakL = 0, peakC = -255, corePx = 0, inherited = 0;
     let bx0 = W, by0 = H, bx1 = -1, by1 = -1;
     if (hot[seed] === 2) colorPx++;
     hot[seed] = 3;
@@ -243,6 +277,11 @@ export function detectFrame(s: DetectorState, f: Frame, st: DetectorSettings): D
       area++; sw += w; swx += w * (x + 0.5); swy += w * (y + 0.5);
       if (w > peak) peak = w;
       if (curL[i] > peakL) peakL = curL[i];
+      if (curC[i] > peakC) peakC = curC[i];
+      const lin = s.lineage[i];
+      if (lin === 1 || (lin === 2 && inherited === 0)) inherited = lin;
+      const p = i * 4;
+      if (red ? d[p] >= 250 && d[p + 1] >= 200 && d[p + 2] >= 200 : d[p + 1] >= 250 && d[p] >= 200 && d[p + 2] >= 200) corePx++;
       if (x < bx0) bx0 = x; if (x > bx1) bx1 = x; if (y < by0) by0 = y; if (y > by1) by1 = y;
       for (let dy = -1; dy <= 1; dy++) {
         const yy = y + dy;
@@ -264,10 +303,14 @@ export function detectFrame(s: DetectorState, f: Frame, st: DetectorSettings): D
     const bw = bx1 - bx0 + 1, bh = by1 - by0 + 1;
     const aspect = Math.max(bw, bh) / Math.min(bw, bh);
     const fill = area / (bw * bh);
+    const isNew = inherited ? inherited === 1 : isNewLight(s, bx0, by0, bx1, by1, thrL, thrC, peakL, peakC, colorPx === 0);
+    for (let k2 = 0; k2 < tail; k2++) { s.lineageNext[q[k2]] = isNew ? 1 : 2; s.lineageList[nLin++] = q[k2]; }
     const reason: RejectReason | null = area < st.minArea ? 'small' : area > maxArea ? 'large' : st.requireColor && colorPx === 0 && satPx === 0 ? 'colour' :
       area >= 6 && (aspect > 3 || fill < 0.3) ? 'shape' :
       // A dot with no visible colour (saturated white) must be small, and must not have the other colour's fringe.
-      colorPx === 0 && area > Math.max(12, maxArea * 0.15) ? 'large' :
+      colorPx === 0 && area > Math.max(12, W * H * BLOOM_FRAC * 0.15) ? 'large' :
+      area > W * H * BLOOM_FRAC && corePx < area * 0.02 ? 'colour' :
+      !isNew ? 'motion' :
       isolation(s, d, red, bx0, by0, bx1, by1, area, thrL, thrC, peakL, colorPx === 0);
     if (!reason) blobs.push({ x: swx / sw, y: swy / sw, area, energy: sw, peak, w: bw, h: bh, colorPx });
     else {
@@ -276,6 +319,11 @@ export function detectFrame(s: DetectorState, f: Frame, st: DetectorSettings): D
     }
   }
   for (let k = 0; k < nHot; k++) hot[hotList[k]] = 0;
+  // This frame's verdicts become the lineage for the next frame (lineageList holds this frame's pixels only).
+  for (let k = 0; k < s.lineageCount; k++) s.lineage[s.lineageListPrev[k]] = 0;
+  [s.lineage, s.lineageNext] = [s.lineageNext, s.lineage];
+  [s.lineageList, s.lineageListPrev] = [s.lineageListPrev, s.lineageList];
+  s.lineageCount = nLin;
   swapPrev(s);
   blobs.sort((a, b) => b.energy - a.energy);
   return { blobs: blobs.slice(0, 8), rejected, rejects, lightingChange: false, hotPixels: nHot, meanLevel };
@@ -284,6 +332,34 @@ export function detectFrame(s: DetectorState, f: Frame, st: DetectorSettings): D
 function swapPrev(s: DetectorState): void {
   [s.prevL, s.curL] = [s.curL, s.prevL];
   [s.prevC, s.curC] = [s.curC, s.prevC];
+}
+
+/**
+ * Is a blob that has just appeared new light? A laser dot is brighter or redder than anything near it, both in
+ * the background and in the previous frame. A static bright or red object (a white pushpin, a red label) that
+ * the picture has drifted across, as it does all the time with a hand-held phone, is not: its light was close
+ * by a frame ago. Judged once per blob; later frames inherit the verdict through the lineage map.
+ */
+function isNewLight(s: DetectorState, bx0: number, by0: number, bx1: number, by1: number,
+  thrL: number, thrC: number, peakL: number, peakC: number, noColour: boolean): boolean {
+  const W = s.width, H = s.height, bgL = s.bgL, bgC = s.bgC, prevL = s.prevL, prevC = s.prevC;
+  const r = Math.max(4, Math.ceil(W * 0.015));
+  const x0 = Math.max(0, bx0 - r), x1 = Math.min(W - 1, bx1 + r), y0 = Math.max(0, by0 - r), y1 = Math.min(H - 1, by1 + r);
+  let bgMaxL = 0, bgMaxC = -255, pMaxL = 0, pMaxC = -255;
+  for (let y = y0; y <= y1; y++) for (let i = y * W + x0, e = y * W + x1; i <= e; i++) {
+    if (s.mask && !s.mask[i]) continue;
+    if (bgL[i] > bgMaxL) bgMaxL = bgL[i];
+    if (bgC[i] > bgMaxC) bgMaxC = bgC[i];
+    if (prevL[i] > pMaxL) pMaxL = prevL[i];
+    if (prevC[i] > pMaxC) pMaxC = prevC[i];
+  }
+  // Against the background: a white dot with no laser colour could be any bright thing, so it must stand well clear.
+  const bgBrighter = peakL - bgMaxL > (noColour ? Math.max(20, thrL * 0.4) : Math.max(8, Math.min(thrL * 0.4, (255 - bgMaxL) * 0.5)));
+  const bgRedder = !noColour && peakC - bgMaxC > thrC * 0.5;
+  // Against the previous frame, with smaller margins: a flash's first frame can follow a dimly lit one.
+  const pBrighter = peakL - pMaxL > (noColour ? Math.max(10, thrL * 0.2) : Math.max(6, Math.min(thrL * 0.2, (255 - pMaxL) * 0.5)));
+  const pRedder = !noColour && peakC - pMaxC > thrC * 0.25;
+  return (bgBrighter || bgRedder) && (pBrighter || pRedder);
 }
 
 /**

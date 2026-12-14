@@ -13,7 +13,8 @@ export interface MergerSettings {
   gapMs: number;
 }
 
-export const DEFAULT_MERGER: MergerSettings = { lockoutMs: 150, maxDurationMs: 500, gapMs: 90 };
+// maxDurationMs: a pointer pressed briefly by hand stays on 150-550 ms in a real clip; a laser cartridge pulse is shorter.
+export const DEFAULT_MERGER: MergerSettings = { lockoutMs: 150, maxDurationMs: 1000, gapMs: 90 };
 
 export interface Shot {
   /** Time of the first frame of the flash, ms. */

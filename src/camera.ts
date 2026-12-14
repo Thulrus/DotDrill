@@ -83,6 +83,22 @@ export async function applyControl(track: MediaStreamTrack, key: string, value: 
 }
 
 /**
+ * Biases auto exposure by ev stops (negative = darker) where the browser exposes exposure compensation,
+ * leaving auto exposure running. Returns the value applied, or null when the camera does not support it.
+ */
+export async function applyExposureBias(track: MediaStreamTrack, ev: number): Promise<number | null> {
+  const ec = (track.getCapabilities?.() as Caps | undefined)?.exposureCompensation as { min: number; max: number } | undefined;
+  if (!ec || typeof ec.min !== 'number' || typeof ec.max !== 'number') return null;
+  const v = Math.min(ec.max, Math.max(ec.min, ev));
+  try {
+    await track.applyConstraints({ advanced: [{ exposureMode: 'continuous', exposureCompensation: v } as MediaTrackConstraintSet] });
+  } catch {
+    try { await track.applyConstraints({ advanced: [{ exposureCompensation: v } as MediaTrackConstraintSet] }); } catch { return null; }
+  }
+  return v;
+}
+
+/**
  * Where the device allows it: lock focus and white balance at their current values and lower the
  * exposure, so the laser dot stands out from the paper. Returns what was done.
  */

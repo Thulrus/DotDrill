@@ -1,18 +1,19 @@
 /** Live camera preview with an overlay of the tracked target, candidate dots and detected shots. */
 import { h, segmented } from './dom';
-import { openCamera, cameraControls, applyControl, lockForLaser, listCameras, describeTrack, type CameraHandle } from '../camera';
+import { openCamera, cameraControls, applyControl, applyExposureBias, lockForLaser, listCameras, describeTrack, type CameraHandle } from '../camera';
 import { Engine } from '../engine';
 import { getSettings, updateSettings, type Settings } from '../settings';
 import { detectionArea, getTarget, markerCorners } from '../targets';
 import { applyH } from '../vision/homography';
 import type { PipelineConfig, PipelineResult, PipelineShot } from '../vision/pipeline';
+import { DEFAULT_MERGER } from '../vision/shots';
 
 export function pipelineConfig(s: Settings, useMarkers: boolean): Partial<PipelineConfig> {
   return {
     useMarkers,
     targetId: s.targetId,
     detector: { laser: s.laser, sensitivity: s.sensitivity, minArea: s.minArea, maxAreaFrac: s.maxAreaFrac, requireColor: s.requireColor },
-    merger: { lockoutMs: s.lockoutMs, maxDurationMs: 500, gapMs: 90 },
+    merger: { ...DEFAULT_MERGER, lockoutMs: s.lockoutMs },
   };
 }
 
@@ -52,6 +53,7 @@ export class CameraView {
       return false;
     }
     if (s.zoom !== null) await applyControl(this.cam.track, 'zoom', s.zoom).catch(() => undefined);
+    if (s.exposureEv !== 0) await applyExposureBias(this.cam.track, s.exposureEv);
     this.message(null);
     this.el.style.aspectRatio = `${this.video.videoWidth} / ${this.video.videoHeight}`;
     this.engine = new Engine(this.video, pipelineConfig(s, this.useMarkers), s.procWidth);
@@ -154,6 +156,8 @@ export function cameraControlsPanel(view: CameraView): HTMLElement {
     box.append(h('p', { class: 'muted small' }, describeTrack(track)));
     box.append(h('button', { class: 'btn', onclick: async () => {
       notes.replaceChildren(...(await lockForLaser(track)).map((n) => h('li', null, n)));
+      const ev = (track.getSettings() as { exposureCompensation?: number }).exposureCompensation;
+      if (typeof ev === 'number') updateSettings({ exposureEv: ev });
       void render();
     } }, 'Lock focus, white balance and lower exposure'), notes);
     const controls = cameraControls(track);
@@ -174,6 +178,7 @@ export function cameraControlsPanel(view: CameraView): HTMLElement {
         input.addEventListener('change', () => {
           void applyControl(track, c.key, Number(input.value)).catch(() => undefined);
           if (c.key === 'zoom') updateSettings({ zoom: Number(input.value) });
+          if (c.key === 'exposureCompensation') updateSettings({ exposureEv: Number(input.value) });
         });
         box.append(h('label', { class: 'field' }, h('span', { class: 'field-label' }, `${c.label}${c.unit ? ` (${c.unit})` : ''}`, out), input));
       }

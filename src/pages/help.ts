@@ -14,7 +14,7 @@ export function helpPage(root: HTMLElement): void {
       'Plug the phone in for long sessions: the screen stays on during drills.'),
     sec('3. Light',
       'Normal room light is fine. Avoid sunlight or a lamp shining on the target, and avoid glare on the paper.',
-      'The darker the paper looks on screen, the brighter the laser dot stands out. Use "Lock focus, white balance and lower exposure" in the camera controls, or dim the lights a little.',
+      'The darker the paper looks on screen, the brighter the laser dot stands out. Where the browser allows it (Chrome on Android usually does), DotDrill starts the camera one stop darker and leaves auto exposure on, so it still adapts to the room. Change it with Exposure compensation in the camera controls; your choice is kept. Without that control, dim the lights a little.',
       'Do not let lights flicker or switch during a drill; a sudden change pauses detection for a moment.'),
     sec('4. Check detection',
       'Open the Detection test, dry-fire 50 times and check the count. Then leave it watching for 5 minutes without firing: the count should stay at 0.',

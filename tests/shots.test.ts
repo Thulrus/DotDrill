@@ -47,15 +47,15 @@ describe('shot merging', () => {
     expect(run(m, 40, (i) => (i === 10 || i === 16 ? [blob(1)] : null))).toHaveLength(2);
   });
 
-  it('ignores a light that stays on longer than 500 ms', () => {
+  it('ignores a light that stays on longer than 1 s', () => {
     const m = new ShotMerger();
-    const shots = run(m, 120, (i) => (i >= 10 && i < 50 ? [blob(1)] : null)); // ~650 ms
+    const shots = run(m, 120, (i) => (i >= 10 && i < 80 ? [blob(1)] : null)); // ~1150 ms
     expect(shots).toHaveLength(0);
     expect(m.rejectedLong).toBe(1);
   });
 
-  it('accepts a flash just under 500 ms', () => {
+  it('accepts a flash just under 1 s (a laser pointer pressed by hand)', () => {
     const m = new ShotMerger();
-    expect(run(m, 120, (i) => (i >= 10 && i < 39 ? [blob(1)] : null))).toHaveLength(1);
+    expect(run(m, 120, (i) => (i >= 10 && i < 69 ? [blob(1)] : null))).toHaveLength(1);
   });
 });

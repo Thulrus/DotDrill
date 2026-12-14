@@ -70,7 +70,10 @@ export interface PipelineResult {
   procMs: number;
 }
 
+/** Marker drift (px) that moves the detection area to follow the target. A hand-held phone drifts this much all the time. */
 const MOVE_PX = 2;
+/** Marker jump, as a fraction of the frame width, that also relearns the background and drops a flash in progress. */
+const JUMP_FRAC = 0.04;
 
 export class Pipeline {
   cfg: PipelineConfig;
@@ -197,9 +200,12 @@ export class Pipeline {
       }
     }
     if (!fit || fit.errorPx > 6) return false;
-    const moved = this.H !== null && deviation > MOVE_PX;
+    const drifted = this.H !== null && deviation > MOVE_PX;
+    // Small drift only moves the detection area: the detector works on laser colour, which drift barely changes
+    // on a black-and-white target. Relearning the background on every drift left it blind most of the time.
+    const moved = this.H !== null && deviation > Math.max(8, JUMP_FRAC * det.width);
     const refine = fit.ids.length === 4 && (this.errorPx === null || this.fitIds < 4 || fit.errorPx < this.errorPx * 0.8);
-    if (!this.H || moved || refine) {
+    if (!this.H || drifted || refine) {
       this.H = fit.H;
       this.Hinv = invert(fit.H);
       this.errorPx = fit.errorPx;

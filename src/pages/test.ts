@@ -3,6 +3,7 @@ import { h, segmented, slider, toggle, download, fmtTime, toast } from '../ui/do
 import { CameraView, cameraControlsPanel } from '../ui/cameraView';
 import { getSettings, updateSettings } from '../settings';
 import { unlockAudio, hitSound } from '../audio';
+import { DEFAULT_MERGER } from '../vision/shots';
 
 export function testPage(root: HTMLElement): () => void {
   const s = getSettings();
@@ -51,7 +52,7 @@ export function testPage(root: HTMLElement): () => void {
     const e = view.engine?.stats;
     if (e) {
       statsEl.textContent = `Video ${e.videoW}×${e.videoH} · ${e.fps} fps measured · processing ${e.procW}×${e.procH} in ${e.procMs.toFixed(1)} ms/frame ${e.worker ? '(worker)' : '(main thread)'} · missed frames ${e.missed} · queue ${e.backlog}`;
-      ignoredEl.textContent = `Ignored: ${e.rejectedLong} light${e.rejectedLong === 1 ? '' : 's'} on > 500 ms · ${e.rejectedLockout} inside lockout · ${e.lightingChanges} lighting change${e.lightingChanges === 1 ? '' : 's'}`;
+      ignoredEl.textContent = `Ignored: ${e.rejectedLong} light${e.rejectedLong === 1 ? '' : 's'} on > ${DEFAULT_MERGER.maxDurationMs / 1000} s · ${e.rejectedLockout} inside lockout · ${e.lightingChanges} lighting change${e.lightingChanges === 1 ? '' : 's'}`;
     }
     const lv = view.last?.level;
     levelEl.textContent = lv == null ? '' : `Paper brightness ${Math.round(lv)} / 255${lv > 225 ? ' – too bright: the dot has no headroom. Lower the exposure or dim the lights.' : lv < 40 ? ' – very dark.' : ''}`;

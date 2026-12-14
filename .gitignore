@@ -7,3 +7,6 @@ test-data/clips/*.local.*
 
 # Private build notes, not for the public repo
 Laser dry-fire trainer build spec.md
+
+# Local test recordings (kept out of the public repo)
+/video_*.mp4

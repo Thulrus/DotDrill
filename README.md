@@ -47,7 +47,7 @@ Do this on your phone with your real laser cartridge, on the Detection test scre
 - [ ] No false hits during 5 minutes of idle viewing in normal room light
 - [ ] No pull counted twice
 
-If any criterion fails, record a clip of it (Record clip) and note what the screen shows. The status lines report the paper brightness, frames the browser skipped, lights ignored for staying on longer than 500 ms, merges inside the lockout, and why candidate dots were rejected (`small`, `large`, `colour`, `shape`, `motion`, `contrast`).
+If any criterion fails, record a clip of it (Record clip) and note what the screen shows. The status lines report the paper brightness, frames the browser skipped, lights ignored for staying on longer than 1 s, merges inside the lockout, and why candidate dots were rejected (`small`, `large`, `colour`, `shape`, `motion`, `contrast`).
 
 ### Troubleshooting
 
@@ -74,7 +74,7 @@ iPhone and iPad: Safari exposes few manual camera controls, so lighting matters 
    - shows the laser colour, or is a small saturated core without the other colour's fringe
    - sits in quiet surroundings that didn't change since the previous frame (a moving hand does)
    - is brighter than its surroundings
-6. **Position and shots.** Each kept blob gives an intensity-weighted centroid, which the homography maps into page millimetres. Detections in consecutive frames merge into one shot, timed at its first frame ([src/vision/shots.ts](src/vision/shots.ts)). There is a 150 ms lockout (adjustable), and a light that stays on longer than 500 ms is not a shot.
+6. **Position and shots.** Each kept blob gives an intensity-weighted centroid, which the homography maps into page millimetres. Detections in consecutive frames merge into one shot, timed at its first frame ([src/vision/shots.ts](src/vision/shots.ts)). There is a 150 ms lockout (adjustable), and a light that stays on longer than 1 s is not a shot (a laser pointer pressed by hand stays on 150-550 ms).
 
 The detector is deterministic: its output depends only on the frames and the settings. The live app, the Replay screen and the Node replay harness all run the same `Pipeline` class.
 

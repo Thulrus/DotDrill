@@ -17,7 +17,7 @@ export function syntheticSession(opts: { width?: number; height?: number; fps?: 
   const pulses: { frame: number; len: number; page: Pt; amp: number }[] = [];
   let f = Math.round(1.5 * fps);
   // Keep shots out of the windows with a hand, a held light and the lights dimming (see below).
-  const busy = [[3.9, 4.75], [6.9, 7.9], [8.95, 9.15]].map(([a, b]) => [a * fps, b * fps]);
+  const busy = [[3.9, 4.75], [6.9, 8.6], [8.95, 9.15]].map(([a, b]) => [a * fps, b * fps]);
   for (let i = 0; i < nShots; i++) {
     for (const [a, b] of busy) if (f >= a && f < b) f = Math.ceil(b);
     const a = rand() * Math.PI * 2, r = Math.sqrt(rand()) * 70;
@@ -36,9 +36,9 @@ export function syntheticSession(opts: { width?: number; height?: number; fps?: 
       // A hand sweeps across the lower part of the page around 4 s (no shots then).
       const handFrame = i - Math.round(4 * fps);
       if (handFrame >= 0 && handFrame < 40 && !dots.length) patches.push({ x: 150 + handFrame * 9, y: 290, rx: 50, ry: 30, rgb: [175, 125, 105] });
-      // A laser held on for 800 ms in the 8-ring at about 7 s.
+      // A laser held on for 1.5 s (longer than any shot) in the 8-ring at about 7 s.
       const holdFrame = i - Math.round(7 * fps);
-      if (holdFrame >= 0 && holdFrame < 0.8 * fps && !dots.length) {
+      if (holdFrame >= 0 && holdFrame < 1.5 * fps && !dots.length) {
         const q = applyH(pose, { x: t.aim.x - 40, y: t.aim.y + 10 });
         dots.push({ x: q.x, y: q.y, amp: 500, sigma: 1.3 });
       }

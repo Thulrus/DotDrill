@@ -68,6 +68,29 @@ describe('flash detector', () => {
     expect(next({ dots: [{ x: 320, y: 160, amp: 900, sigma: 1.4, color: 'white' }] }).blobs).toHaveLength(1);
   });
 
+  it('finds a close laser bloomed into a wide pink disc with a white centre, as a phone camera records it', () => {
+    const { next } = warmed();
+    // About 2700 px lit: a laser at a few metres in a real 478 px wide clip lit 4000-6000 px.
+    const r = next({ dots: [{ x: 300.5, y: 180.5, amp: 3000, sigma: 10 }] });
+    expect(r.lightingChange).toBe(false);
+    expect(r.blobs).toHaveLength(1);
+    expect(r.blobs[0].area).toBeGreaterThan(1000);
+    expect(Math.hypot(r.blobs[0].x - 300.5, r.blobs[0].y - 180.5)).toBeLessThan(1);
+  });
+
+  it('ignores a white pushpin that the picture drifts across (hand-held phone)', () => {
+    const s = createDetectorState(W, H);
+    const rand = rng(5);
+    let n = 0;
+    for (let i = 0; i < 200; i++) {
+      // Drifts 0.25 px a frame, as a hand-held phone does, for 50 px in all.
+      const pin = { x: 280 + i * 0.25, y: 150 + i * 0.1, rx: 4, ry: 4, rgb: [252, 252, 250] as [number, number, number] };
+      const r = detectFrame(s, compose(base, W, H, i * 33.3, { noise: 3, rand, patches: [pin] }), DEFAULT_DETECTOR);
+      if (i > 10) n += r.blobs.length;
+    }
+    expect(n).toBe(0);
+  });
+
   it('stays quiet for a minute of per-channel sensor noise and light flicker', () => {
     const s = createDetectorState(W, H);
     const rand = rng(77);
