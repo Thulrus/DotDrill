@@ -117,7 +117,7 @@ npm run replay -- clip.webm --expected 50 [--laser green] [--sensitivity 60] [--
 
 ## Deploying to GitHub Pages
 
-1. Create a public repository and push this project to its `main` branch. For example, with the GitHub CLI: `gh repo create dotdrill --public --source . --push`.
+1. Create a public repository and push this project to its `main` branch. For example, with the GitHub CLI: `gh repo create DotDrill --public --source . --push`.
 2. In the repository, go to **Settings › Pages** and set **Source** to **GitHub Actions**.
 3. Each push to `main` runs [.github/workflows/deploy.yml](.github/workflows/deploy.yml), which tests, builds with the right base path (`/<repo>/`, or `/` for a `<user>.github.io` repository) and deploys. The site appears at `https://<user>.github.io/<repo>/`.
 

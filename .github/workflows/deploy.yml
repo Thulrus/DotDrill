@@ -28,15 +28,13 @@ jobs:
       - name: Install ffmpeg for the clip replay tests
         run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
       - run: npm test
-      - name: Work out the base path
-        id: base
-        run: |
-          repo="${{ github.event.repository.name }}"
-          # A <user>.github.io repository is served from the domain root; any other from /<repo>/.
-          if [[ "$repo" == *.github.io ]]; then echo "path=/" >> "$GITHUB_OUTPUT"; else echo "path=/$repo/" >> "$GITHUB_OUTPUT"; fi
+      - name: Work out the base path from the Pages site URL
+        id: pages
+        if: github.event_name != 'pull_request'
+        uses: actions/configure-pages@v5
       - run: npm run build
         env:
-          BASE_PATH: ${{ steps.base.outputs.path }}
+          BASE_PATH: ${{ steps.pages.outputs.base_path || '.' }}/
       - uses: actions/upload-pages-artifact@v3
         if: github.event_name != 'pull_request'
         with:

@@ -52,7 +52,7 @@ export default defineConfig(async () => {
   // HTTPS=1 npm run dev serves over HTTPS so a phone on the same network can use the camera.
   if (process.env.HTTPS) plugins.push((await import('@vitejs/plugin-basic-ssl')).default());
   return {
-    // GitHub Actions sets BASE_PATH to /<repo>/. Relative paths work everywhere else.
+    // The Pages workflow sets BASE_PATH to the site path (/<repo>/). Relative paths work everywhere else.
     base: process.env.BASE_PATH || './',
     plugins,
     worker: { format: 'es' as const },
