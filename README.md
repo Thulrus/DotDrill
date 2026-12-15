@@ -18,6 +18,7 @@ It runs in the browser, so there is nothing to install from an app store. Add it
 ## What it does
 
 - **Drills:** free practice, a five-shot group, a draw drill (a beep after a random 2–5 s delay, then one shot) and par time (start and end beeps).
+- **Targets:** classic scoring rings, plus fun targets: nine dots, a plate rack, shrinking dots, a silhouette, a hostage target with a no-shoot, a dartboard, balloons, an alien and an ace of spades. Each one prints on US Letter or A4, and the app recognises which one is in view.
 - **Live view:** a drawing of the target with numbered hits, the last one highlighted, plus the score and split time.
 - **Session summary:** total score, mean point of impact and its offset from centre, extreme spread and mean radius.
 - **History:** every session is saved on the device, with a trend chart and CSV or JSON export.

@@ -50,8 +50,10 @@ export function beep(kind: BeepKind, delayMs = 0): number {
   return perfTimeOf(c, at);
 }
 
-export function hitSound(score: number | null): void {
+/** High ping for a top-zone hit, low buzz for a penalty (a no-shoot), plain tick otherwise. */
+export function hitSound(score: number | null, best = 10): void {
   const c = audio();
   const at = c.currentTime + 0.005;
-  tone(score && score >= 9 ? 2400 : 1900, 0.045, at, 0.35, 'triangle');
+  if (score !== null && score < 0) { tone(220, 0.18, at, 0.35, 'sawtooth'); return; }
+  tone(score && score >= best * 0.9 ? 2400 : 1900, 0.045, at, 0.35, 'triangle');
 }

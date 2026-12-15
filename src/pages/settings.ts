@@ -1,6 +1,6 @@
 import { h, segmented, slider, toggle, toast } from '../ui/dom';
 import { getSettings, updateSettings, DEFAULT_SETTINGS } from '../settings';
-import { TARGETS } from '../targets';
+import { TARGETS, targetLabel } from '../targets';
 
 export function settingsPage(root: HTMLElement): void {
   const s = getSettings();
@@ -22,7 +22,8 @@ export function settingsPage(root: HTMLElement): void {
         (() => {
           const sel = h('select', { onchange: () => updateSettings({ targetId: sel.value }) },
             h('option', { value: 'auto', selected: s.targetId === 'auto' }, 'Recognise automatically'),
-            ...TARGETS.map((t) => h('option', { value: t.id, selected: s.targetId === t.id }, t.name)));
+            ...(['classic', 'fun'] as const).map((g) => h('optgroup', { label: g === 'classic' ? 'Rings' : 'Fun' },
+              ...TARGETS.filter((t) => t.group === g).map((t) => h('option', { value: t.id, selected: s.targetId === t.id }, targetLabel(t))))));
           return sel;
         })()),
       toggle('Mute the sound on each hit (drill beeps still play)', s.muted, (v) => updateSettings({ muted: v })),

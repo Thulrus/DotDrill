@@ -19,7 +19,7 @@ export function pageInk(t: TargetDef, p: Pt): number {
     }
   }
   const r = Math.hypot(p.x - t.aim.x, p.y - t.aim.y);
-  for (const ring of t.rings) if (Math.abs(r - ring.r) < 0.4) return 0.25;
+  for (const ring of t.rings ?? []) if (Math.abs(r - ring.r) < 0.4) return 0.25;
   if (r < 1.5) return 0;
   return 1;
 }

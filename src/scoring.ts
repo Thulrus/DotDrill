@@ -1,9 +1,9 @@
 import type { Pt, TargetDef } from './targets';
+import { contains } from './targets/shapes';
 
-/** Ring score for a hit at page point p (mm). Inside a ring's radius (edge included) scores that ring; elsewhere 0. */
+/** Score for a hit at page point p (mm): the first zone containing it (edge included); elsewhere 0. */
 export function scoreHit(t: TargetDef, p: Pt): number {
-  const r = Math.hypot(p.x - t.aim.x, p.y - t.aim.y);
-  for (const ring of t.rings) if (r <= ring.r) return ring.score;
+  for (const z of t.zones) if (contains(z.shape, p)) return z.score;
   return 0;
 }
 
@@ -12,5 +12,5 @@ export function onPage(t: TargetDef, p: Pt): boolean {
 }
 
 export function maxScore(t: TargetDef): number {
-  return Math.max(...t.rings.map((r) => r.score));
+  return Math.max(...t.zones.map((z) => z.score));
 }

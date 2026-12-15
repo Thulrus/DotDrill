@@ -4,13 +4,20 @@ How DotDrill works and how to build, test and deploy it. For using the app, see 
 
 ## Targets
 
-All targets are original artwork, generated from one data file, [src/targets/targets.json](src/targets/targets.json). Coordinates are in millimetres from the top-left corner of the page.
+All targets are original artwork. Coordinates are in millimetres from the top-left corner of the page.
+
+The ring targets come from one data file, [src/targets/targets.json](src/targets/targets.json):
 
 | Target | Paper | Rings | Marker IDs |
 | --- | --- | --- | --- |
 | Letter rings | US Letter 215.9 × 279.4 mm | r = 15/30/45/60/75 mm, scoring 10/9/8/7/6 | 0–3 |
 | Letter precision | US Letter | r = 8/16/24/32/40/48 mm, scoring 10 to 5 | 4–7 |
 | A4 rings | A4 210 × 297 mm | as Letter rings | 8–11 |
+| A4 precision | A4 | as Letter precision | 12–15 |
+
+The fun targets are built in code, in [src/targets/fun.ts](src/targets/fun.ts): nine dots, plate rack, shrinking dots, silhouette, hostage, darts, balloons, alien and ace of spades. Each one is printed on Letter and A4. Design *i* in `FUN_DESIGNS` (counting from 0) uses marker IDs 16 + 8*i* to 19 + 8*i* on Letter and the next four on A4. To keep printed pages working, only add new designs at the end of the list. A design is drawn inside ±94 mm of the page centre, which keeps it clear of the markers, the header and the check bar on both papers. Use pale fills: dark ink swallows the laser dot.
+
+Every target scores through a list of *zones* (circle, ellipse, rectangle, polygon or dartboard wedge). A hit scores the first zone that contains it, and scores can be negative (a no-shoot). Targets with several aim points, such as the dots, measure group offset and spread from each hit's nearest aim point.
 
 Each target has four 30 mm ArUco markers (dictionary `ARUCO_MIP_36h12`), placed 10 mm in from the page edges with a white quiet zone and listed clockwise from top-left. The aim point is the page centre, and a 100 mm check bar confirms the page printed at 100%. Every target uses different marker IDs, so the app recognises which one is in view. Ready-made files are in [public/targets/](public/targets/), and `npm run targets` rebuilds them.
 
@@ -43,7 +50,7 @@ The detector is deterministic: its output depends only on the frames and the set
 | [src/targets/](src/targets/) | Target data and SVG artwork |
 | [src/pages/](src/pages/), [src/ui/](src/ui/) | Screens and UI components (no framework) |
 
-To add a target, add an entry to `targets.json` with four new marker IDs, then run `npm run targets`.
+To add a ring target, add an entry to `targets.json` with four new marker IDs below 16. To add a fun target, add a design at the end of `FUN_DESIGNS`. Then run `npm run targets`.
 
 ## Build and run
 

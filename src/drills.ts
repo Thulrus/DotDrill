@@ -2,7 +2,7 @@
  * Drill rules, independent of the DOM. Times are performance.now() milliseconds. The UI feeds it the
  * clock (tick) and the shots; it says when to beep and when the drill is over.
  */
-import type { Pt, TargetDef } from './targets';
+import { nearestAim, type Pt, type TargetDef } from './targets';
 import { scoreHit, maxScore } from './scoring';
 import { groupStats } from './stats';
 import type { DrillKind, SessionRecord, ShotRecord } from './storage';
@@ -98,14 +98,15 @@ export class Drill {
 
   totalScore(): number { return this.counted().reduce((s, x) => s + x.score, 0); }
 
-  stats() { return groupStats(this.counted(), this.target.aim); }
+  stats() { return groupStats(this.counted(), this.target.aims); }
 
   /** For zeroing: the correction that would move this group's centre onto the aim point (page mm). */
   zeroCorrection(): Pt | null {
     const c = this.counted();
     if (!c.length) return null;
-    const mx = c.reduce((s, x) => s + x.rawX, 0) / c.length, my = c.reduce((s, x) => s + x.rawY, 0) / c.length;
-    return { x: this.target.aim.x - mx, y: this.target.aim.y - my };
+    let dx = 0, dy = 0;
+    for (const s of c) { const a = nearestAim(this.target, { x: s.rawX, y: s.rawY }); dx += a.x - s.rawX; dy += a.y - s.rawY; }
+    return { x: dx / c.length, y: dy / c.length };
   }
 
   toRecord(id: string, startedAtEpoch: number, laser: string): SessionRecord {

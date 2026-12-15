@@ -1,16 +1,17 @@
 /** Flat drawing of a target with numbered hits. */
 import { svg } from './dom';
 import { faceSvg } from '../targets/svg';
-import type { Pt, TargetDef } from '../targets';
+import { zoneBounds, type Pt, type TargetDef } from '../targets';
 
 export interface FaceShot { x: number; y: number; n: number; flag?: string }
 
 export function targetFace(t: TargetDef, shots: FaceShot[], opts: { mpi?: Pt | null; highlightLast?: boolean; crop?: boolean } = {}): SVGSVGElement {
-  const outer = t.rings[t.rings.length - 1].r;
-  let x0 = t.aim.x - outer * 1.12, y0 = t.aim.y - outer * 1.12, size = outer * 2.24, w = size, hgt = size;
-  const outside = shots.some((s) => Math.hypot(s.x - t.aim.x, s.y - t.aim.y) > outer * 1.08);
+  const b = zoneBounds(t);
+  const outer = Math.max(b.x1 - b.x0, b.y1 - b.y0) / 2, mx = (b.x0 + b.x1) / 2, my = (b.y0 + b.y1) / 2;
+  let x0 = mx - outer * 1.12, y0 = my - outer * 1.12, size = outer * 2.24, w = size, hgt = size;
+  const outside = shots.some((s) => Math.abs(s.x - mx) > outer * 1.08 || Math.abs(s.y - my) > outer * 1.08);
   if (opts.crop === false || outside) { x0 = 0; y0 = 0; w = t.paper.width; hgt = t.paper.height; }
-  const r = Math.max(3, outer * 0.055), fs = r * 1.1;
+  const r = Math.max(3, Math.min(outer, 75) * 0.055), fs = r * 1.1;
   let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x0} ${y0} ${w} ${hgt}" class="face">`;
   if (w === t.paper.width) {
     s += `<rect width="${t.paper.width}" height="${t.paper.height}" fill="#fff"/>`;

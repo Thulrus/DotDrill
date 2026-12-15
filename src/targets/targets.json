@@ -1,5 +1,5 @@
 {
-  "$comment": "All printable targets. Units are millimetres from the top-left corner of the page. Markers are ArUco ARUCO_MIP_36h12, listed clockwise from top-left; x/y is the marker's top-left corner. Rings are scored from the aim point; a hit inside radius r scores 'score' (smallest ring wins).",
+  "$comment": "All printable targets. Units are millimetres from the top-left corner of the page. Markers are ArUco ARUCO_MIP_36h12, listed clockwise from top-left; x/y is the marker's top-left corner. The fun targets are built in fun.ts. Rings are scored from the aim point; a hit inside radius r scores 'score' (smallest ring wins).",
   "dictionary": "ARUCO_MIP_36h12",
   "targets": [
     {
@@ -63,6 +63,28 @@
         { "r": 45, "score": 8 },
         { "r": 60, "score": 7 },
         { "r": 75, "score": 6 }
+      ],
+      "checkBar": { "x": 55, "y": 275.5, "length": 100 }
+    },
+    {
+      "id": "a4-precision",
+      "name": "A4 precision",
+      "description": "The six tight precision rings on A4 paper.",
+      "paper": { "name": "A4", "width": 210, "height": 297 },
+      "markers": [
+        { "id": 12, "x": 10, "y": 10, "size": 30 },
+        { "id": 13, "x": 170, "y": 10, "size": 30 },
+        { "id": 14, "x": 170, "y": 257, "size": 30 },
+        { "id": 15, "x": 10, "y": 257, "size": 30 }
+      ],
+      "aim": { "x": 105, "y": 148.5 },
+      "rings": [
+        { "r": 8, "score": 10 },
+        { "r": 16, "score": 9 },
+        { "r": 24, "score": 8 },
+        { "r": 32, "score": 7 },
+        { "r": 40, "score": 6 },
+        { "r": 48, "score": 5 }
       ],
       "checkBar": { "x": 55, "y": 275.5, "length": 100 }
     }

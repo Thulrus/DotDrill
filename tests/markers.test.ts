@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { findMarkers, fitTarget } from '../src/vision/markers';
 import { applyH, invert } from '../src/vision/homography';
-import { getTarget, TARGETS, type TargetDef } from '../src/targets';
+import { getTarget, TARGETS, zoneBounds, type TargetDef } from '../src/targets';
 import { compose, defaultPose, downscale, poseFromCorners, renderBase, rng } from './helpers/synth';
 import type { Mat3 } from '../src/vision/homography';
 
@@ -13,11 +13,10 @@ function check(t: TargetDef, H: Mat3, W: number, Hh: number, noise = 4) {
   return { seen, fit };
 }
 
-/** Known page points: aim, ring edges, page area corners. */
+/** Known page points: aim, the corners of the scoring area, page area corners. */
 function knownPoints(t: TargetDef) {
-  const { x, y } = t.aim;
-  const r = t.rings[t.rings.length - 1].r;
-  return [t.aim, { x: x + r, y }, { x: x - r, y }, { x, y: y + r }, { x, y: y - r }, { x: 45, y: 45 }, { x: t.paper.width - 45, y: t.paper.height - 45 }];
+  const b = zoneBounds(t);
+  return [t.aim, { x: b.x0, y: b.y0 }, { x: b.x1, y: b.y0 }, { x: b.x1, y: b.y1 }, { x: b.x0, y: b.y1 }, { x: 45, y: 45 }, { x: t.paper.width - 45, y: t.paper.height - 45 }];
 }
 
 describe('marker tracking and coordinate mapping', () => {

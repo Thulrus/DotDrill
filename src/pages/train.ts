@@ -3,7 +3,7 @@ import { h, segmented, slider, fmtSec, fmtMm, toast } from '../ui/dom';
 import { CameraView, cameraControlsPanel } from '../ui/cameraView';
 import { targetFace } from '../ui/targetFace';
 import { getSettings, updateSettings } from '../settings';
-import { getTarget } from '../targets';
+import { getTarget, targetLabel } from '../targets';
 import { Drill } from '../drills';
 import { beep, hitSound, unlockAudio } from '../audio';
 import { saveSession, newId, drillName, type DrillKind } from '../storage';
@@ -55,8 +55,8 @@ export function trainPage(root: HTMLElement, mode?: string): () => void {
     if (!tr || tr.state === 'searching') return ['Looking for the target. Keep all four corner squares in view.', false];
     if (tr.state === 'paused') return [`Corner square${tr.missing.length > 1 ? 's' : ''} ${tr.missing.join(', ')} hidden. Detection is paused.`, false];
     const lv = view.last?.level;
-    if (lv != null && lv > 225) return [`Tracking ${getTarget(tr.targetId!).name}, but the paper is too bright for the dot to show. Lower the exposure (Camera controls) or dim the lights.`, true];
-    return [`Tracking ${getTarget(tr.targetId!).name}.`, true];
+    if (lv != null && lv > 225) return [`Tracking ${targetLabel(getTarget(tr.targetId!))}, but the paper is too bright for the dot to show. Lower the exposure (Camera controls) or dim the lights.`, true];
+    return [`Tracking ${targetLabel(getTarget(tr.targetId!))}.`, true];
   };
 
   function updateStart() {
@@ -102,7 +102,7 @@ export function trainPage(root: HTMLElement, mode?: string): () => void {
     const d = drill.addShot(shot.t, shot.page);
     if (!d) return;
     view.mark(shot.x, shot.y, String(d.n));
-    if (!getSettings().muted) hitSound(d.score);
+    if (!getSettings().muted) hitSound(d.score, maxScore(drill.target));
     renderLive();
     if ((drill.phase as string) === 'done') finish(drill.result);
   };

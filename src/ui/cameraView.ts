@@ -119,9 +119,11 @@ export class CameraView {
         markerCorners(m).forEach((p, i) => { const [x, y] = P(applyH(tr.H!, p)); if (i) g.lineTo(x, y); else g.moveTo(x, y); });
         g.closePath(); g.stroke();
       }
-      const [ax, ay] = P(applyH(tr.H, t.aim));
       g.strokeStyle = 'rgba(60,220,120,.7)'; g.lineWidth = 1.5 * dpr;
-      g.beginPath(); g.moveTo(ax - 10 * dpr, ay); g.lineTo(ax + 10 * dpr, ay); g.moveTo(ax, ay - 10 * dpr); g.lineTo(ax, ay + 10 * dpr); g.stroke();
+      const k = (t.aims.length > 1 ? 6 : 10) * dpr;
+      g.beginPath();
+      for (const a of t.aims) { const [ax, ay] = P(applyH(tr.H, a)); g.moveTo(ax - k, ay); g.lineTo(ax + k, ay); g.moveTo(ax, ay - k); g.lineTo(ax, ay + k); }
+      g.stroke();
     }
     g.strokeStyle = 'rgba(255,230,0,.9)'; g.lineWidth = 1.5 * dpr;
     for (const b of r.blobs) { const [x, y] = P(b); g.beginPath(); g.arc(x, y, 8 * dpr, 0, Math.PI * 2); g.stroke(); }

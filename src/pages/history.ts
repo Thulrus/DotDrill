@@ -2,7 +2,7 @@ import { h, svg, download, toast, fmtSec, fmtMm, segmented } from '../ui/dom';
 import { listSessions, getSession, deleteSession, clearSessions, toCsv, toJson, importJson, drillName, type SessionRecord } from '../storage';
 import { lineChart, type ChartPoint } from '../ui/chart';
 import { targetFace } from '../ui/targetFace';
-import { getTarget } from '../targets';
+import { getTarget, nearestAim, targetLabel } from '../targets';
 import { describeOffset } from '../stats';
 
 type Metric = 'avg' | 'radius' | 'draw';
@@ -68,7 +68,7 @@ export async function sessionPage(root: HTMLElement, id: string): Promise<void> 
   if (!s) { root.append(h('p', null, 'This session no longer exists.')); return; }
   const t = getTarget(s.targetId);
   root.append(
-    h('p', { class: 'muted' }, `${new Date(s.startedAt).toLocaleString()} · ${t.name} · ${s.laser} laser${s.result ? ` · ${s.result}` : ''}`),
+    h('p', { class: 'muted' }, `${new Date(s.startedAt).toLocaleString()} · ${targetLabel(t)} · ${s.laser} laser${s.result ? ` · ${s.result}` : ''}`),
     targetFace(t, s.shots, { mpi: s.stats.mpi, highlightLast: false }),
     h('dl', { class: 'kv' },
       h('dt', null, 'Score'), h('dd', null, `${s.totalScore} / ${s.maxScore}`),
@@ -82,8 +82,8 @@ export async function sessionPage(root: HTMLElement, id: string): Promise<void> 
       h('thead', null, h('tr', null, h('th', null, '#'), h('th', null, 'Time'), h('th', null, 'Split'), h('th', null, 'Score'), h('th', null, 'x, y (mm)'))),
       h('tbody', null, ...s.shots.map((sh) => h('tr', { class: sh.flag ? 'flagged' : '' },
         h('td', null, String(sh.n)), h('td', null, fmtSec(sh.t)), h('td', null, sh.flag ?? fmtSec(sh.split)), h('td', null, String(sh.score)),
-        h('td', null, `${(sh.x - t.aim.x).toFixed(1)}, ${(t.aim.y - sh.y).toFixed(1)}`))))),
-    h('p', { class: 'muted small' }, 'x, y are measured from the aim point: + is right and up.'),
+        (() => { const a = nearestAim(t, sh); return h('td', null, `${(sh.x - a.x).toFixed(1)}, ${(a.y - sh.y).toFixed(1)}`); })())))),
+    h('p', { class: 'muted small' }, t.aims.length > 1 ? 'x, y are measured from the nearest aim point: + is right and up.' : 'x, y are measured from the aim point: + is right and up.'),
     h('div', { class: 'row gap' }, h('button', { class: 'btn danger', onclick: async () => {
       if (confirm('Delete this session?')) { await deleteSession(s.id); location.hash = '#/history'; }
     } }, 'Delete session')),

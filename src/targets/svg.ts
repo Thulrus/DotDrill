@@ -17,12 +17,13 @@ export function markerSvg(m: MarkerDef): string {
   return s + '</g>';
 }
 
-/** Rings, score numbers and the aim mark, in page mm. */
+/** The target face in page mm: the design's artwork, or rings, score numbers and the aim mark. */
 export function faceSvg(t: TargetDef, opts: { ink?: string; numbers?: boolean; light?: boolean } = {}): string {
+  if (t.art) return t.art;
   const ink = opts.ink ?? '#1a1a1a';
   const { x: cx, y: cy } = t.aim;
   let s = '';
-  const rings = t.rings;
+  const rings = t.rings ?? [];
   // Alternate faint bands help the eye; kept very light so the paper stays bright for the laser.
   for (let i = rings.length - 1; i >= 0; i--)
     s += `<circle cx="${cx}" cy="${cy}" r="${rings[i].r}" fill="${i % 2 ? (opts.light ? '#f4f4f4' : '#f6f6f6') : '#fff'}" stroke="${ink}" stroke-width="${i === 0 ? 0.9 : 0.5}"/>`;
